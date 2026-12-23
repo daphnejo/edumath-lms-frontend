@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { Search, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Search, ChevronLeft, ChevronRight, Trash2 } from 'lucide-react';
 import adminApi from '../../api/adminApi';
 import { Card, Loader, ErrorMessage, Button } from '../../components/common/Common';
 
@@ -31,6 +31,16 @@ const AdminResultsPage = () => {
     const t = setTimeout(fetchResults, 250);
     return () => clearTimeout(t);
   }, [fetchResults]);
+
+  const handleDelete = async (r) => {
+    if (!window.confirm(`${r.user_name} ning "${r.topic_title}" natijasini o‘chirmoqchimisiz?`)) return;
+    try {
+      await adminApi.deleteResult(r.id);
+      fetchResults();
+    } catch (err) {
+      setError(err.response?.data?.detail || 'O‘chirib bo‘lmadi');
+    }
+  };
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto">
@@ -71,7 +81,8 @@ const AdminResultsPage = () => {
                     <th className="py-3.5 px-6">Talaba</th>
                     <th className="py-3.5 px-4">Mavzu</th>
                     <th className="py-3.5 px-4 text-center">Natija</th>
-                    <th className="py-3.5 px-6 text-right">Sana</th>
+                    <th className="py-3.5 px-4 text-right">Sana</th>
+                    <th className="py-3.5 px-6 text-right">Amal</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 text-sm">
@@ -98,14 +109,23 @@ const AdminResultsPage = () => {
                           {r.score}/{r.total_questions} ({r.percentage}%)
                         </span>
                       </td>
-                      <td className="py-3.5 px-6 text-right text-xs font-medium text-slate-500 whitespace-nowrap">
+                      <td className="py-3.5 px-4 text-right text-xs font-medium text-slate-500 whitespace-nowrap">
                         {new Date(r.created_at).toLocaleDateString('uz-UZ')}
+                      </td>
+                      <td className="py-3.5 px-6 text-right">
+                        <button
+                          onClick={() => handleDelete(r)}
+                          title="O‘chirish"
+                          className="p-2 rounded-xl border border-slate-200 bg-white/80 text-slate-500 hover:text-rose-600 hover:border-rose-200 transition-colors"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
                       </td>
                     </tr>
                   ))}
                   {results.length === 0 && (
                     <tr>
-                      <td colSpan={4} className="py-12 text-center text-sm text-slate-400">
+                      <td colSpan={5} className="py-12 text-center text-sm text-slate-400">
                         Natija topilmadi
                       </td>
                     </tr>
@@ -122,12 +142,7 @@ const AdminResultsPage = () => {
                 <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
                   <ChevronLeft className="h-4 w-4" />
                 </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={page >= totalPages}
-                  onClick={() => setPage((p) => p + 1)}
-                >
+                <Button variant="outline" size="sm" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>
                   <ChevronRight className="h-4 w-4" />
                 </Button>
               </div>

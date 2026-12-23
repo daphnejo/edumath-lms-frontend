@@ -31,6 +31,8 @@ import AdminDashboardPage from './pages/admin/AdminDashboardPage';
 import AdminUsersPage from './pages/admin/AdminUsersPage';
 import AdminResultsPage from './pages/admin/AdminResultsPage';
 import AdminContentPage from './pages/admin/AdminContentPage';
+import AdminGlossaryPage from './pages/admin/AdminGlossaryPage';
+import AdminReferencesPage from './pages/admin/AdminReferencesPage';
 
 function App() {
   return (
@@ -193,6 +195,26 @@ function App() {
               <AdminRoute>
                 <AdminLayout>
                   <AdminContentPage />
+                </AdminLayout>
+              </AdminRoute>
+            }
+          />
+          <Route
+            path="/admin/glossary"
+            element={
+              <AdminRoute>
+                <AdminLayout>
+                  <AdminGlossaryPage />
+                </AdminLayout>
+              </AdminRoute>
+            }
+          />
+          <Route
+            path="/admin/references"
+            element={
+              <AdminRoute>
+                <AdminLayout>
+                  <AdminReferencesPage />
                 </AdminLayout>
               </AdminRoute>
             }

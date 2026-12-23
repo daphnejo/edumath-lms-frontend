@@ -5,6 +5,8 @@ import {
   Users,
   ClipboardCheck,
   BookOpen,
+  Book,
+  FileText,
   LogOut,
   Menu,
   ShieldCheck,
@@ -23,6 +25,8 @@ const AdminSidebar = ({ isOpen, toggleSidebar }) => {
     { name: 'Foydalanuvchilar', icon: Users, path: '/admin/users' },
     { name: 'Test natijalari', icon: ClipboardCheck, path: '/admin/results' },
     { name: 'Kurs kontenti', icon: BookOpen, path: '/admin/content' },
+    { name: 'Glossariy', icon: Book, path: '/admin/glossary' },
+    { name: 'Adabiyotlar', icon: FileText, path: '/admin/references' },
   ];
 
   const isActive = (item) =>

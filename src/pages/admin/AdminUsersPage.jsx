@@ -1,8 +1,28 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { Search, Shield, UserCheck, UserX, ChevronLeft, ChevronRight } from 'lucide-react';
+import {
+  Search,
+  Shield,
+  UserCheck,
+  UserX,
+  ChevronLeft,
+  ChevronRight,
+  Plus,
+  Pencil,
+  Trash2,
+} from 'lucide-react';
 import adminApi from '../../api/adminApi';
 import { useAuth } from '../../context/AuthContext';
-import { Card, Loader, ErrorMessage, Button } from '../../components/common/Common';
+import { Card, Loader, ErrorMessage, Button, Input } from '../../components/common/Common';
+import AdminModal from '../../components/admin/AdminModal';
+
+const emptyForm = {
+  full_name: '',
+  email: '',
+  password: '',
+  role: 'student',
+  is_active: true,
+  is_email_verified: true,
+};
 
 const AdminUsersPage = () => {
   const { user: currentUser } = useAuth();
@@ -14,6 +34,12 @@ const AdminUsersPage = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [updatingId, setUpdatingId] = useState(null);
+
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editingUser, setEditingUser] = useState(null);
+  const [form, setForm] = useState(emptyForm);
+  const [formError, setFormError] = useState('');
+  const [saving, setSaving] = useState(false);
 
   const pageSize = 15;
   const totalPages = Math.max(1, Math.ceil(count / pageSize));
@@ -35,6 +61,67 @@ const AdminUsersPage = () => {
     const t = setTimeout(fetchUsers, 250);
     return () => clearTimeout(t);
   }, [fetchUsers]);
+
+  const openCreate = () => {
+    setEditingUser(null);
+    setForm(emptyForm);
+    setFormError('');
+    setModalOpen(true);
+  };
+
+  const openEdit = (u) => {
+    setEditingUser(u);
+    setForm({
+      full_name: u.full_name || '',
+      email: u.email || '',
+      password: '',
+      role: u.role || 'student',
+      is_active: !!u.is_active,
+      is_email_verified: !!u.is_email_verified,
+    });
+    setFormError('');
+    setModalOpen(true);
+  };
+
+  const handleSave = async (e) => {
+    e.preventDefault();
+    setSaving(true);
+    setFormError('');
+    try {
+      if (editingUser) {
+        const payload = {
+          full_name: form.full_name,
+          role: form.role,
+          is_active: form.is_active,
+          is_email_verified: form.is_email_verified,
+        };
+        if (form.password.trim()) payload.password = form.password.trim();
+        await adminApi.updateUser(editingUser.id, payload);
+      } else {
+        await adminApi.createUser(form);
+      }
+      setModalOpen(false);
+      fetchUsers();
+    } catch (err) {
+      const d = err.response?.data;
+      setFormError(d?.detail || d?.email?.[0] || d?.password?.[0] || 'Saqlashda xatolik yuz berdi');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDelete = async (target) => {
+    if (!window.confirm(`${target.full_name || target.email} foydalanuvchisini o‘chirmoqchimisiz?`)) return;
+    setUpdatingId(target.id);
+    try {
+      await adminApi.deleteUser(target.id);
+      fetchUsers();
+    } catch (err) {
+      setError(err.response?.data?.detail || 'O‘chirib bo‘lmadi');
+    } finally {
+      setUpdatingId(null);
+    }
+  };
 
   const handleToggleActive = async (target) => {
     setUpdatingId(target.id);
@@ -67,9 +154,12 @@ const AdminUsersPage = () => {
         <div>
           <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">Foydalanuvchilar</h1>
           <p className="text-sm font-medium text-slate-500 mt-1">
-            Jami <span className="font-bold text-slate-800">{count}</span> ta foydalanuvchi ro‘yxatdan o‘tgan
+            Jami <span className="font-bold text-slate-800">{count}</span> ta foydalanuvchi
           </p>
         </div>
+        <Button onClick={openCreate} className="gap-2">
+          <Plus className="h-4 w-4" /> Yangi foydalanuvchi
+        </Button>
       </div>
 
       {/* Filters */}
@@ -192,32 +282,48 @@ const AdminUsersPage = () => {
                           </span>
                         </td>
                         <td className="py-3.5 px-6 text-right">
-                          {!isSelf ? (
-                            <div className="inline-flex items-center gap-1.5">
-                              <button
-                                disabled={updatingId === u.id}
-                                onClick={() => handleToggleRole(u)}
-                                title={u.role === 'admin' ? 'Talabaga tushirish' : 'Admin qilish'}
-                                className="p-2 rounded-xl border border-slate-200 bg-white/80 text-slate-600 hover:text-indigo-600 hover:border-indigo-200 transition-colors disabled:opacity-50"
-                              >
-                                <Shield className="h-4 w-4" />
-                              </button>
-                              <button
-                                disabled={updatingId === u.id}
-                                onClick={() => handleToggleActive(u)}
-                                title={u.is_active ? 'Bloklash' : 'Faollashtirish'}
-                                className={`p-2 rounded-xl border transition-colors disabled:opacity-50 ${
-                                  u.is_active
-                                    ? 'border-slate-200 bg-white/80 text-slate-600 hover:text-rose-600 hover:border-rose-200'
-                                    : 'border-emerald-200 bg-emerald-50 text-emerald-600 hover:bg-emerald-100'
-                                }`}
-                              >
-                                {u.is_active ? <UserX className="h-4 w-4" /> : <UserCheck className="h-4 w-4" />}
-                              </button>
-                            </div>
-                          ) : (
-                            <span className="text-xs font-medium text-slate-400">Siz</span>
-                          )}
+                          <div className="inline-flex items-center gap-1.5">
+                            <button
+                              disabled={updatingId === u.id}
+                              onClick={() => openEdit(u)}
+                              title="Tahrirlash"
+                              className="p-2 rounded-xl border border-slate-200 bg-white/80 text-slate-600 hover:text-indigo-600 hover:border-indigo-200 transition-colors disabled:opacity-50"
+                            >
+                              <Pencil className="h-4 w-4" />
+                            </button>
+                            {!isSelf && (
+                              <>
+                                <button
+                                  disabled={updatingId === u.id}
+                                  onClick={() => handleToggleRole(u)}
+                                  title={u.role === 'admin' ? 'Talabaga tushirish' : 'Admin qilish'}
+                                  className="p-2 rounded-xl border border-slate-200 bg-white/80 text-slate-600 hover:text-indigo-600 hover:border-indigo-200 transition-colors disabled:opacity-50"
+                                >
+                                  <Shield className="h-4 w-4" />
+                                </button>
+                                <button
+                                  disabled={updatingId === u.id}
+                                  onClick={() => handleToggleActive(u)}
+                                  title={u.is_active ? 'Bloklash' : 'Faollashtirish'}
+                                  className={`p-2 rounded-xl border transition-colors disabled:opacity-50 ${
+                                    u.is_active
+                                      ? 'border-slate-200 bg-white/80 text-slate-600 hover:text-amber-600 hover:border-amber-200'
+                                      : 'border-emerald-200 bg-emerald-50 text-emerald-600 hover:bg-emerald-100'
+                                  }`}
+                                >
+                                  {u.is_active ? <UserX className="h-4 w-4" /> : <UserCheck className="h-4 w-4" />}
+                                </button>
+                                <button
+                                  disabled={updatingId === u.id}
+                                  onClick={() => handleDelete(u)}
+                                  title="O‘chirish"
+                                  className="p-2 rounded-xl border border-slate-200 bg-white/80 text-slate-600 hover:text-rose-600 hover:border-rose-200 transition-colors disabled:opacity-50"
+                                >
+                                  <Trash2 className="h-4 w-4" />
+                                </button>
+                              </>
+                            )}
+                          </div>
                         </td>
                       </tr>
                     );
@@ -233,26 +339,15 @@ const AdminUsersPage = () => {
               </table>
             </div>
 
-            {/* Pagination */}
             <div className="flex items-center justify-between px-6 py-4 border-t border-slate-200/60 bg-slate-50/40">
               <p className="text-xs font-medium text-slate-500">
                 Sahifa <span className="font-bold text-slate-800">{page}</span> / {totalPages}
               </p>
               <div className="flex items-center gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={page <= 1}
-                  onClick={() => setPage((p) => p - 1)}
-                >
+                <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
                   <ChevronLeft className="h-4 w-4" />
                 </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={page >= totalPages}
-                  onClick={() => setPage((p) => p + 1)}
-                >
+                <Button variant="outline" size="sm" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>
                   <ChevronRight className="h-4 w-4" />
                 </Button>
               </div>
@@ -260,6 +355,80 @@ const AdminUsersPage = () => {
           </>
         )}
       </Card>
+
+      <AdminModal
+        isOpen={modalOpen}
+        onClose={() => setModalOpen(false)}
+        title={editingUser ? 'Foydalanuvchini tahrirlash' : 'Yangi foydalanuvchi'}
+      >
+        <form onSubmit={handleSave} className="space-y-4">
+          <Input
+            label="To‘liq ism"
+            value={form.full_name}
+            onChange={(e) => setForm({ ...form, full_name: e.target.value })}
+            required
+          />
+          {!editingUser && (
+            <Input
+              label="Email"
+              type="email"
+              value={form.email}
+              onChange={(e) => setForm({ ...form, email: e.target.value })}
+              required
+            />
+          )}
+          <Input
+            label={editingUser ? 'Yangi parol (ixtiyoriy)' : 'Parol'}
+            type="password"
+            value={form.password}
+            onChange={(e) => setForm({ ...form, password: e.target.value })}
+            required={!editingUser}
+            minLength={6}
+          />
+          <div>
+            <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500 ml-1">Rol</label>
+            <select
+              value={form.role}
+              onChange={(e) => setForm({ ...form, role: e.target.value })}
+              disabled={editingUser?.id === currentUser?.id}
+              className="h-11 w-full rounded-xl border border-slate-200 bg-white px-4 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none"
+            >
+              <option value="student">Talaba</option>
+              <option value="admin">Admin</option>
+            </select>
+          </div>
+          <div className="flex items-center gap-6 pt-1">
+            <label className="flex items-center gap-2 text-sm font-medium text-slate-700 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={form.is_active}
+                disabled={editingUser?.id === currentUser?.id}
+                onChange={(e) => setForm({ ...form, is_active: e.target.checked })}
+                className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+              />
+              Faol
+            </label>
+            <label className="flex items-center gap-2 text-sm font-medium text-slate-700 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={form.is_email_verified}
+                onChange={(e) => setForm({ ...form, is_email_verified: e.target.checked })}
+                className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+              />
+              Email tasdiqlangan
+            </label>
+          </div>
+          {formError && <ErrorMessage message={formError} />}
+          <div className="flex justify-end gap-2 pt-3">
+            <Button type="button" variant="outline" onClick={() => setModalOpen(false)}>
+              Bekor qilish
+            </Button>
+            <Button type="submit" isLoading={saving}>
+              Saqlash
+            </Button>
+          </div>
+        </form>
+      </AdminModal>
     </div>
   );
 };
