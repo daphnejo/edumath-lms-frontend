@@ -28,9 +28,12 @@ import ProfilePage from './pages/ProfilePage';
 
 // Admin Pages
 import AdminDashboardPage from './pages/admin/AdminDashboardPage';
+import AdminCoursesPage from './pages/admin/AdminCoursesPage';
 import AdminUsersPage from './pages/admin/AdminUsersPage';
 import AdminResultsPage from './pages/admin/AdminResultsPage';
 import AdminContentPage from './pages/admin/AdminContentPage';
+import AdminMaterialsPage from './pages/admin/AdminMaterialsPage';
+import AdminTestsPage from './pages/admin/AdminTestsPage';
 import AdminGlossaryPage from './pages/admin/AdminGlossaryPage';
 import AdminReferencesPage from './pages/admin/AdminReferencesPage';
 
@@ -185,6 +188,36 @@ function App() {
               <AdminRoute>
                 <AdminLayout>
                   <AdminResultsPage />
+                </AdminLayout>
+              </AdminRoute>
+            }
+          />
+          <Route
+            path="/admin/courses"
+            element={
+              <AdminRoute>
+                <AdminLayout>
+                  <AdminCoursesPage />
+                </AdminLayout>
+              </AdminRoute>
+            }
+          />
+          <Route
+            path="/admin/materials"
+            element={
+              <AdminRoute>
+                <AdminLayout>
+                  <AdminMaterialsPage />
+                </AdminLayout>
+              </AdminRoute>
+            }
+          />
+          <Route
+            path="/admin/tests"
+            element={
+              <AdminRoute>
+                <AdminLayout>
+                  <AdminTestsPage />
                 </AdminLayout>
               </AdminRoute>
             }

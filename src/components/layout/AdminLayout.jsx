@@ -5,6 +5,9 @@ import {
   Users,
   ClipboardCheck,
   BookOpen,
+  Layers,
+  HelpCircle,
+  FolderOpen,
   Book,
   FileText,
   LogOut,
@@ -22,9 +25,12 @@ const AdminSidebar = ({ isOpen, toggleSidebar }) => {
 
   const menuItems = [
     { name: 'Boshqaruv paneli', icon: LayoutDashboard, path: '/admin', exact: true },
-    { name: 'Foydalanuvchilar', icon: Users, path: '/admin/users' },
+    { name: 'Kurslar', icon: BookOpen, path: '/admin/courses' },
+    { name: 'Modullar / Mavzular', icon: Layers, path: '/admin/content' },
+    { name: 'Materiallar', icon: FolderOpen, path: '/admin/materials' },
+    { name: 'Test savollari', icon: HelpCircle, path: '/admin/tests' },
     { name: 'Test natijalari', icon: ClipboardCheck, path: '/admin/results' },
-    { name: 'Kurs kontenti', icon: BookOpen, path: '/admin/content' },
+    { name: 'Foydalanuvchilar', icon: Users, path: '/admin/users' },
     { name: 'Glossariy', icon: Book, path: '/admin/glossary' },
     { name: 'Adabiyotlar', icon: FileText, path: '/admin/references' },
   ];

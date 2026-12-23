@@ -435,6 +435,22 @@ const AdminContentPage = () => {
       {/* Module Modal */}
       <AdminModal isOpen={modModal} onClose={() => setModModal(false)} title={editMod ? 'Modulni tahrirlash' : 'Yangi modul'}>
         <form onSubmit={saveMod} className="space-y-4">
+          <div>
+            <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500 ml-1">Kurs</label>
+            <select
+              value={modForm.course}
+              onChange={(e) => setModForm({ ...modForm, course: Number(e.target.value) })}
+              required
+              className="h-11 w-full rounded-xl border border-slate-200 bg-white px-4 text-sm focus:border-indigo-500 focus:outline-none"
+            >
+              <option value="">Kursni tanlang...</option>
+              {courses.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.title}
+                </option>
+              ))}
+            </select>
+          </div>
           <Input label="Modul nomi" value={modForm.title} onChange={(e) => setModForm({ ...modForm, title: e.target.value })} required />
           <div>
             <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500 ml-1">Tavsif</label>
