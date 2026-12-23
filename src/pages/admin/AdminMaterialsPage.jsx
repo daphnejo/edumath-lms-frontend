@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Plus, Pencil, Trash2, Search, ExternalLink, FileText } from 'lucide-react';
+import { Plus, Pencil, Trash2, Search, ExternalLink, FileText, Upload, Link2, CheckCircle2 } from 'lucide-react';
 import adminApi from '../../api/adminApi';
 import { Card, Loader, ErrorMessage, Button, Input } from '../../components/common/Common';
 import AdminModal from '../../components/admin/AdminModal';
@@ -37,6 +37,9 @@ const AdminMaterialsPage = () => {
   });
   const [formError, setFormError] = useState('');
   const [saving, setSaving] = useState(false);
+  const [uploadMode, setUploadMode] = useState('file'); // 'file' | 'url'
+  const [uploadingFile, setUploadingFile] = useState(false);
+  const [uploadedName, setUploadedName] = useState('');
 
   const loadTopics = useCallback(() => {
     adminApi
@@ -91,6 +94,8 @@ const AdminMaterialsPage = () => {
       external_url: '',
       order: filtered.length + 1,
     });
+    setUploadMode('file');
+    setUploadedName('');
     setFormError('');
     setModalOpen(true);
   };
@@ -105,8 +110,33 @@ const AdminMaterialsPage = () => {
       external_url: m.external_url || '',
       order: m.order || 1,
     });
+    setUploadMode('url');
+    setUploadedName('');
     setFormError('');
     setModalOpen(true);
+  };
+
+  const handleFileSelect = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingFile(true);
+    setFormError('');
+    setUploadedName('');
+    try {
+      const res = await adminApi.uploadMaterialFile(file, form.topic || selectedTopic);
+      const url = res.data?.url;
+      if (!url) throw new Error('Server URL qaytarmadi');
+      setForm((prev) => ({
+        ...prev,
+        external_url: url,
+        title: prev.title || file.name.replace(/\.[^/.]+$/, ''),
+      }));
+      setUploadedName(file.name);
+    } catch (err) {
+      setFormError(err.response?.data?.detail || 'Faylni Supabase Storage ga yuklab bo‘lmadi');
+    } finally {
+      setUploadingFile(false);
+    }
   };
 
   const handleSave = async (e) => {
@@ -301,14 +331,70 @@ const AdminMaterialsPage = () => {
               ))}
             </select>
           </div>
-          <Input
-            label="Fayl havolasi (URL)"
-            type="url"
-            value={form.external_url}
-            onChange={(e) => setForm({ ...form, external_url: e.target.value })}
-            placeholder="https://..."
-            required
-          />
+          <div className="space-y-3">
+            <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 ml-1">
+              Fayl manbasi
+            </label>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => setUploadMode('file')}
+                className={`h-10 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all ${
+                  uploadMode === 'file'
+                    ? 'bg-indigo-600 text-white shadow-sm shadow-indigo-200'
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                }`}
+              >
+                <Upload className="h-3.5 w-3.5" /> Fayl yuklash (Supabase)
+              </button>
+              <button
+                type="button"
+                onClick={() => setUploadMode('url')}
+                className={`h-10 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all ${
+                  uploadMode === 'url'
+                    ? 'bg-indigo-600 text-white shadow-sm shadow-indigo-200'
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                }`}
+              >
+                <Link2 className="h-3.5 w-3.5" /> URL kiritish
+              </button>
+            </div>
+
+            {uploadMode === 'file' ? (
+              <div className="space-y-2">
+                <label className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50/70 hover:bg-indigo-50/40 hover:border-indigo-300 transition-colors p-5 cursor-pointer text-center">
+                  <Upload className="h-6 w-6 text-indigo-600 mb-1.5" />
+                  <span className="text-sm font-bold text-slate-700">
+                    {uploadingFile ? 'Supabase Storage ga yuklanmoqda...' : 'Faylni tanlang (max 50 MB)'}
+                  </span>
+                  <span className="text-xs text-slate-400 mt-0.5">
+                    PDF, PPTX, PPSX, DOC, DOCX, XLS, XLSX va boshqalar
+                  </span>
+                  <input
+                    type="file"
+                    onChange={handleFileSelect}
+                    disabled={uploadingFile}
+                    className="hidden"
+                  />
+                </label>
+                {uploadedName && (
+                  <p className="flex items-center gap-1.5 text-xs font-bold text-emerald-700 bg-emerald-50 px-3 py-2 rounded-xl">
+                    <CheckCircle2 className="h-4 w-4 shrink-0" />
+                    Yuklandi: {uploadedName}
+                  </p>
+                )}
+              </div>
+            ) : null}
+
+            <Input
+              label="Fayl havolasi (URL)"
+              type="url"
+              value={form.external_url}
+              onChange={(e) => setForm({ ...form, external_url: e.target.value })}
+              placeholder="Fayl yuklanganda avtomatik to‘ldiriladi yoki URL kiriting"
+              required
+            />
+          </div>
           <div>
             <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500 ml-1">Tavsif</label>
             <textarea
@@ -330,7 +416,7 @@ const AdminMaterialsPage = () => {
             <Button type="button" variant="outline" onClick={() => setModalOpen(false)}>
               Bekor qilish
             </Button>
-            <Button type="submit" isLoading={saving}>
+            <Button type="submit" isLoading={saving} disabled={uploadingFile}>
               Saqlash
             </Button>
           </div>

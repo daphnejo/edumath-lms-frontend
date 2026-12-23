@@ -40,6 +40,14 @@ const adminApi = {
   createMaterial: (data) => api.post('/admin-panel/materials/', data),
   updateMaterial: (id, data) => api.patch(`/admin-panel/materials/${id}/`, data),
   deleteMaterial: (id) => api.delete(`/admin-panel/materials/${id}/`),
+  uploadMaterialFile: (file, topicId) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    if (topicId) formData.append('topic_id', String(topicId));
+    return api.post('/admin-panel/materials/upload/', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+  },
 
   // Questions & Answers CRUD
   getQuestions: (params) => api.get('/admin-panel/questions/', { params }),
