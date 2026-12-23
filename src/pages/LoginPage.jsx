@@ -24,8 +24,12 @@ const LoginPage = () => {
     setError('');
     
     try {
-      await login(email, password);
-      navigate(from, { replace: true });
+      const data = await login(email, password);
+      const isAdmin = data?.user?.role === 'admin';
+      const targetPath = isAdmin
+        ? (location.state?.from?.pathname?.startsWith('/admin') ? location.state.from.pathname : '/admin')
+        : (location.state?.from?.pathname || '/dashboard');
+      navigate(targetPath, { replace: true });
     } catch (err) {
       setError(err.non_field_errors?.[0] || err.detail || 'Email yoki parol noto‘g‘ri');
     } finally {

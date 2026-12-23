@@ -3,7 +3,9 @@ import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-d
 import { SpeedInsights } from '@vercel/speed-insights/react';
 import { AuthProvider } from './context/AuthContext';
 import ProtectedRoute from './routes/ProtectedRoute';
+import AdminRoute from './routes/AdminRoute';
 import DashboardLayout from './components/layout/DashboardLayout';
+import AdminLayout from './components/layout/AdminLayout';
 
 // Public Pages
 import LandingPage from './pages/LandingPage';
@@ -23,6 +25,12 @@ import MyResultsPage from './pages/MyResultsPage';
 import GlossaryPage from './pages/GlossaryPage';
 import ReferencesPage from './pages/ReferencesPage';
 import ProfilePage from './pages/ProfilePage';
+
+// Admin Pages
+import AdminDashboardPage from './pages/admin/AdminDashboardPage';
+import AdminUsersPage from './pages/admin/AdminUsersPage';
+import AdminResultsPage from './pages/admin/AdminResultsPage';
+import AdminContentPage from './pages/admin/AdminContentPage';
 
 function App() {
   return (
@@ -146,6 +154,48 @@ function App() {
                 </DashboardLayout>
               </ProtectedRoute>
             } 
+          />
+
+          {/* Admin Routes (admin role only) */}
+          <Route
+            path="/admin"
+            element={
+              <AdminRoute>
+                <AdminLayout>
+                  <AdminDashboardPage />
+                </AdminLayout>
+              </AdminRoute>
+            }
+          />
+          <Route
+            path="/admin/users"
+            element={
+              <AdminRoute>
+                <AdminLayout>
+                  <AdminUsersPage />
+                </AdminLayout>
+              </AdminRoute>
+            }
+          />
+          <Route
+            path="/admin/results"
+            element={
+              <AdminRoute>
+                <AdminLayout>
+                  <AdminResultsPage />
+                </AdminLayout>
+              </AdminRoute>
+            }
+          />
+          <Route
+            path="/admin/content"
+            element={
+              <AdminRoute>
+                <AdminLayout>
+                  <AdminContentPage />
+                </AdminLayout>
+              </AdminRoute>
+            }
           />
 
           {/* Fallback */}

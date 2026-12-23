@@ -10,14 +10,15 @@ import {
   LogOut, 
   Menu, 
   X,
-  GraduationCap
+  GraduationCap,
+  ShieldCheck
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { cn } from '../common/Common';
 
 const Sidebar = ({ isOpen, toggleSidebar }) => {
   const { pathname } = useLocation();
-  const { logout } = useAuth();
+  const { logout, user } = useAuth();
   const navigate = useNavigate();
 
   const menuItems = [
@@ -74,6 +75,17 @@ const Sidebar = ({ isOpen, toggleSidebar }) => {
               {item.name}
             </Link>
           ))}
+
+          {user?.role === 'admin' && (
+            <Link
+              to="/admin"
+              onClick={() => isOpen && toggleSidebar()}
+              className="mt-4 flex items-center gap-3 rounded-2xl px-4 py-3 text-sm font-semibold text-indigo-600 bg-indigo-50/70 transition-all hover:bg-indigo-100"
+            >
+              <ShieldCheck className="h-5 w-5" />
+              Admin panel
+            </Link>
+          )}
 
           <button
             onClick={handleLogout}
